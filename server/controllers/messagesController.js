@@ -1,6 +1,29 @@
 import Message from "../models/messageModel.js";
 import Chat from "../models/chatModel.js";
 
+const FALLBACK_QUOTES = [
+  { quote: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+  { quote: "Simplicity is the soul of efficiency.", author: "Austin Freeman" },
+  { quote: "First, solve the problem. Then, write the code.", author: "John Johnson" },
+];
+
+const getRandomQuote = async () => {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const response = await fetch("https://dummyjson.com/quotes/random", {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!response.ok) throw new Error(`Quote API status ${response.status}`);
+    const data = await response.json();
+    return { quote: data.quote, author: data.author };
+  } catch (err) {
+    console.log("Quote API failed, using fallback:", err.message);
+    return FALLBACK_QUOTES[Math.floor(Math.random() * FALLBACK_QUOTES.length)];
+  }
+};
+
 const createMesage = async ({ userId, chatId, text, isSentByUser }) => {
   const newMessage = new Message({
     userId,
@@ -34,16 +57,18 @@ export const addNewMessage = async (req, res) => {
     });
 
     setTimeout(async () => {
-      const response = await fetch("https://api.quotable.io/random");
-      const quote = await response.json();
-
-      const quoteMessage = await createMesage({
-        userId,
-        chatId,
-        text: `${quote.content}\n- ${quote.author}`,
-        isSentByUser: false,
-      });
-    }, 3000);
+      try {
+        const { quote, author } = await getRandomQuote();
+        await createMesage({
+          userId,
+          chatId,
+          text: ${quote}\n- ${author},
+          isSentByUser: false,
+        });
+      } catch (err) {
+        console.log("Error creating quote message", err.message);
+      }
+  }, 3000);
     res.status(201).json([userMessage]);
   } catch (err) {
     console.log("Error in addNewMessage", err.message);
