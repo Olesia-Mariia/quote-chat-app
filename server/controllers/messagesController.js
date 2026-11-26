@@ -62,7 +62,7 @@ export const addNewMessage = async (req, res) => {
         await createMesage({
           userId,
           chatId,
-          text: ${quote}\n- ${author},
+          text: `${quote}\n- ${author}`,
           isSentByUser: false,
         });
       } catch (err) {
